@@ -1,0 +1,488 @@
+basePath: /api/
+definitions:
+  github_com_dmawardi_testProject_internal_common.ValidationError:
+    properties:
+      validation_errors:
+        additionalProperties:
+          items:
+            type: string
+          type: array
+        type: object
+    type: object
+  gorm.DeletedAt:
+    properties:
+      time:
+        type: string
+      valid:
+        description: Valid is true if Time is not NULL
+        type: boolean
+    type: object
+  internal_user.CreateUser:
+    properties:
+      email:
+        type: string
+      name:
+        maxLength: 80
+        minLength: 6
+        type: string
+      password:
+        maxLength: 30
+        minLength: 6
+        type: string
+      role:
+        type: string
+      username:
+        maxLength: 25
+        minLength: 6
+        type: string
+      verified:
+        type: boolean
+    required:
+    - email
+    - name
+    - password
+    - username
+    type: object
+  internal_user.Login:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
+  internal_user.LoginResponse:
+    properties:
+      token:
+        type: string
+    type: object
+  internal_user.PaginatedUsersWithRole:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/internal_user.UserWithRole'
+        type: array
+      meta: {}
+    type: object
+  internal_user.ResetPasswordAndEmailVerification:
+    properties:
+      email:
+        type: string
+    required:
+    - email
+    type: object
+  internal_user.UpdateUser:
+    properties:
+      email:
+        type: string
+      name:
+        maxLength: 80
+        minLength: 6
+        type: string
+      password:
+        maxLength: 30
+        minLength: 6
+        type: string
+      role:
+        type: string
+      username:
+        maxLength: 25
+        minLength: 6
+        type: string
+      verified:
+        type: boolean
+    type: object
+  internal_user.UserWithRole:
+    properties:
+      created_at:
+        type: string
+      deletedAt:
+        $ref: '#/definitions/gorm.DeletedAt'
+      email:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      role:
+        type: string
+      updated_at:
+        type: string
+      username:
+        type: string
+      verification_code:
+        type: string
+      verification_code_expiry:
+        type: string
+      verified:
+        description: Verification
+        type: boolean
+    type: object
+externalDocs:
+  description: OpenAPI
+  url: https://swagger.io/resources/open-api/
+host: localhost:8080
+info:
+  contact:
+    email: support@swagger.io
+    name: API Support
+    url: http://www.swagger.io/support
+  description: This is an API server for a Go web application template with modular
+    architecture, including user management, authentication, and a job queue system.
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+  termsOfService: http://swagger.io/terms/
+  title: Go Template API
+  version: "1.0"
+paths:
+  /me:
+    get:
+      consumes:
+      - application/json
+      description: Return my user details
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_user.UserWithRole'
+        "400":
+          description: Can't find user details
+          schema:
+            type: string
+        "403":
+          description: Error parsing authentication token
+          schema:
+            type: string
+      security:
+      - BearerToken: []
+      summary: Get my user profile details
+      tags:
+      - My Profile
+    put:
+      consumes:
+      - application/json
+      description: Updates the currently logged in user
+      parameters:
+      - description: Update User
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/internal_user.UpdateUser'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_user.UserWithRole'
+        "400":
+          description: Bad request
+          schema:
+            type: string
+        "403":
+          description: Authentication Token not detected
+          schema:
+            type: string
+      security:
+      - BearerToken: []
+      summary: Update my profile
+      tags:
+      - My Profile
+  /users:
+    get:
+      consumes:
+      - application/json
+      description: Accepts limit, offset, order, search (added as non-case sensitive
+        LIKE) and field names (eg. email=) query parameters to find a list of users.
+        Search is applied to all string fields.
+      parameters:
+      - description: limit
+        in: query
+        name: limit
+        required: true
+        type: integer
+      - description: offset
+        in: query
+        name: offset
+        type: integer
+      - description: 'order by eg. (asc) '
+        in: query
+        name: order
+        type: integer
+      - description: search (added to all string conditions as LIKE SQL search)
+        in: query
+        name: search
+        type: string
+      - description: email
+        in: query
+        name: email
+        type: string
+      - description: name
+        in: query
+        name: name
+        type: string
+      - description: username
+        in: query
+        name: username
+        type: string
+      - description: verified
+        in: query
+        name: verified
+        type: boolean
+      - description: role
+        in: query
+        name: role
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_user.PaginatedUsersWithRole'
+        "400":
+          description: Error extracting query params
+          schema:
+            type: string
+      security:
+      - BearerToken: []
+      summary: Find a list of users
+      tags:
+      - User
+    post:
+      consumes:
+      - application/json
+      description: Creates a new user
+      parameters:
+      - description: New User
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/internal_user.CreateUser'
+      produces:
+      - text/plain
+      responses:
+        "201":
+          description: User creation successful!
+          schema:
+            type: string
+        "400":
+          description: User creation failed.
+          schema:
+            type: string
+      summary: Create User
+      tags:
+      - User
+  /users/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Deletes an existing user
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Deletion successful!
+          schema:
+            type: string
+        "400":
+          description: Failed user deletion
+          schema:
+            type: string
+      security:
+      - BearerToken: []
+      summary: Delete User
+      tags:
+      - User
+    get:
+      consumes:
+      - application/json
+      description: Find a user by ID
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_user.UserWithRole'
+        "400":
+          description: 'Can''t find user with ID: {id}'
+          schema:
+            type: string
+      security:
+      - BearerToken: []
+      summary: Find User
+      tags:
+      - User
+    put:
+      consumes:
+      - application/json
+      description: Updates an existing user
+      parameters:
+      - description: Update User
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/internal_user.UpdateUser'
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_user.UserWithRole'
+        "400":
+          description: Failed user update
+          schema:
+            type: string
+        "403":
+          description: Authentication Token not detected
+          schema:
+            type: string
+      security:
+      - BearerToken: []
+      summary: Update User
+      tags:
+      - User
+  /users/forgot-password:
+    post:
+      consumes:
+      - application/json
+      description: Reset password
+      parameters:
+      - description: Reset Password Form
+        in: body
+        name: email
+        required: true
+        schema:
+          $ref: '#/definitions/internal_user.ResetPasswordAndEmailVerification'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Password reset request successful!
+          schema:
+            type: string
+        "400":
+          description: Validation Errors
+          schema:
+            $ref: '#/definitions/github_com_dmawardi_testProject_internal_common.ValidationError'
+      summary: Reset password
+      tags:
+      - Login
+  /users/login:
+    post:
+      consumes:
+      - application/json
+      description: Log in to user account
+      parameters:
+      - description: Login Form
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/internal_user.Login'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_user.LoginResponse'
+        "400":
+          description: Validation Errors
+          schema:
+            $ref: '#/definitions/github_com_dmawardi_testProject_internal_common.ValidationError'
+        "401":
+          description: Invalid Credentials
+          schema:
+            type: string
+        "405":
+          description: Method not supported
+          schema:
+            type: string
+      summary: Login
+      tags:
+      - Login
+  /users/send-verification-email:
+    post:
+      consumes:
+      - application/json
+      description: Send Verification Email
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Email sent successfully
+          schema:
+            type: string
+        "400":
+          description: Validation Errors
+          schema:
+            $ref: '#/definitions/github_com_dmawardi_testProject_internal_common.ValidationError'
+        "401":
+          description: Email already verified
+          schema:
+            type: string
+      security:
+      - BearerToken: []
+      summary: Send Verification Email
+      tags:
+      - Login
+  /users/verify-email/{token}:
+    get:
+      consumes:
+      - application/json
+      description: Email Verification
+      parameters:
+      - description: Token
+        in: path
+        name: token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Email verified successfully
+          schema:
+            type: string
+        "400":
+          description: Token is required
+          schema:
+            type: string
+        "401":
+          description: Invalid or expired token
+          schema:
+            type: string
+      summary: Email Verification
+      tags:
+      - Login
+securityDefinitions:
+  BearerToken:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
